@@ -1,0 +1,10 @@
+[tool.ruff]
+line-length = 140
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B"]
+ignore = ["B008", "E731", "E501"]  # Depends() defaults, short lambdas, dense lines
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

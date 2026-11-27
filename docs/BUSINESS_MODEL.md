@@ -1,0 +1,2 @@
+# Business model
+KiteCommerce holds no stock. A controlled list of verified suppliers (shops in Lusaka, Monze, Choma and approved online sources) is compared on total acquisition cost. Approved products are listed at a price from the pricing rules. The customer orders and pays; staff verify payment, re-confirm with the supplier, buy, dispatch and complete. On completion actual acquisition cost and expenses are recorded so estimated and realized profit can be compared. Customers never see supplier names, costs or profit.
