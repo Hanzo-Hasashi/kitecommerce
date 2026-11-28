@@ -48,6 +48,7 @@ class Product(Base, TimestampMixin, SoftDeleteMixin):
     category_id: Mapped[int] = mapped_column(ForeignKey("categories.id"))
     status: Mapped[str] = mapped_column(String(24), default="draft")
     published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    category: Mapped[Category] = relationship(lazy="joined")
     variants: Mapped[list["ProductVariant"]] = relationship(back_populates="product", lazy="selectin")
     images: Mapped[list["ProductImage"]] = relationship(order_by="ProductImage.position", lazy="selectin")
 

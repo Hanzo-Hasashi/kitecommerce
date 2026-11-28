@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Alert, Field, PageTitle } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -10,6 +10,10 @@ export default function Support() {
   const [f, setF] = useState({ email: "", subject: "", message: "", order_reference: "" });
   const [res, setRes] = useState<{ ok: boolean; t: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    const subject = new URLSearchParams(window.location.search).get("subject");
+    if (subject) setF((current) => ({ ...current, subject }));
+  }, []);
   return (
     <div className="container-page max-w-2xl py-8">
       <PageTitle title="Contact support" sub={`Email ${SITE.supportEmail}${SITE.supportPhone ? ` or call ${SITE.supportPhone}` : ""}, or send us a request below.`} />

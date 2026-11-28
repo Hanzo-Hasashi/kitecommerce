@@ -4,13 +4,14 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Alert, Empty, Field, PageTitle } from "@/components/ui";
 import { api } from "@/lib/api";
+import { ProductImage } from "@/components/ProductImage";
 import { useAuth } from "@/lib/auth";
 import { clearCart, loadCart } from "@/lib/cart";
 import { money, specLine } from "@/lib/format";
 import { PAYMENT_LABELS } from "@/lib/site";
 
 type Zone = { id: number; name: string; delivery_fee: string; collection_available: boolean; delivery_available: boolean; estimated_days: string };
-type Cart = { lines: { variant_id: number; name?: string; quantity: number; line_total?: string; available: boolean; storage_gb?: number; colour?: string; condition?: string; ram_gb?: number }[]; subtotal: string; delivery_fee: string; total: string; all_available: boolean };
+type Cart = { lines: { variant_id: number; name?: string; quantity: number; line_total?: string; available: boolean; storage_gb?: number; colour?: string; condition?: string; ram_gb?: number; image_key?: string | null; category_slug?: string }[]; subtotal: string; delivery_fee: string; total: string; all_available: boolean };
 
 export default function Checkout() {
   const { user } = useAuth();
@@ -88,7 +89,12 @@ export default function Checkout() {
         </div>
         <aside className="card h-fit space-y-3 p-5">
           <h2 className="font-bold">Order summary</h2>
-          {cart?.lines.map((l) => <div key={l.variant_id} className="flex justify-between gap-2 text-sm"><span className="text-ink-soft">{l.quantity} × {l.name} <span className="block text-xs">{specLine(l)}</span></span><span>{money(l.line_total)}</span></div>)}
+          {cart?.lines.map((l) => <div key={l.variant_id} className="flex items-center justify-between gap-2 text-sm">
+            <span className="flex min-w-0 items-center gap-2 text-ink-soft">
+              <ProductImage images={l.image_key ? [{ key: l.image_key, alt: l.name || "Product", main: true }] : []} alt={l.name || "Product"} categorySlug={l.category_slug} className="checkout-line-image" />
+              <span className="min-w-0">{l.quantity} × {l.name} <span className="block text-xs">{specLine(l)}</span></span>
+            </span><span className="shrink-0">{money(l.line_total)}</span>
+          </div>)}
           <hr className="border-line" />
           <div className="flex justify-between text-sm"><span className="text-ink-soft">Subtotal</span><span>{money(cart?.subtotal)}</span></div>
           <div className="flex justify-between text-sm"><span className="text-ink-soft">Delivery</span><span>{f.fulfilment_method === "collection" ? money(0) : zone ? money(zone.delivery_fee) : "Choose your town"}</span></div>

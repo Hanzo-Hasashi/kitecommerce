@@ -1,6 +1,8 @@
 import Link from "next/link";
+import Image from "next/image";
 import { ProductCard } from "@/components/ProductCard";
 import { serverGet, type Product } from "@/lib/api";
+import { categoryImage } from "@/lib/catalogVisuals";
 
 export const dynamic = "force-dynamic";
 
@@ -12,61 +14,6 @@ const STEPS = [
 ];
 
 const FALLBACK_CATEGORIES = ["Phones", "Laptops", "Audio", "Accessories"];
-
-function CategoryIcon({ name }: { name: string }) {
-  const category = name.toLowerCase();
-  if (category.includes("laptop") || category.includes("computer") || category.includes("tablet")) {
-    return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="12" rx="1.5" /><path d="M2.5 19h19l-1.6-3H4.1L2.5 19Z" /></svg>;
-  }
-  if (category.includes("audio") || category.includes("head") || category.includes("sound")) {
-    return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 13v-2a8 8 0 0 1 16 0v2" /><rect x="3" y="12" width="4" height="7" rx="2" /><rect x="17" y="12" width="4" height="7" rx="2" /></svg>;
-  }
-  if (category.includes("accessor")) {
-    return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="2" /><path d="M9 5V3h6v2M8 11h8m-8 4h5" /></svg>;
-  }
-  return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5" /><path d="M11 18.5h2" /></svg>;
-}
-
-function HeroArtwork() {
-  return (
-    <div className="hero-art" aria-hidden="true">
-      <div className="hero-art-glow" />
-      <div className="hero-art-orbit hero-art-orbit-one" />
-      <div className="hero-art-orbit hero-art-orbit-two" />
-      <div className="hero-laptop">
-        <div className="hero-laptop-screen">
-          <div className="hero-screen-bar"><span /><span /><span /></div>
-          <div className="hero-screen-content">
-            <div className="hero-screen-copy"><i /><i /><i /></div>
-            <div className="hero-screen-product">
-              <span className="hero-screen-camera" />
-              <span className="hero-screen-shine" />
-            </div>
-          </div>
-        </div>
-        <div className="hero-laptop-base" />
-      </div>
-      <div className="hero-phone">
-        <div className="hero-phone-screen">
-          <span className="hero-phone-speaker" />
-          <div className="hero-phone-image"><span className="hero-phone-camera" /></div>
-          <span className="hero-phone-line hero-phone-line-long" />
-          <span className="hero-phone-line" />
-          <span className="hero-phone-button" />
-        </div>
-      </div>
-      <div className="hero-float hero-float-check">
-        <span className="hero-float-icon">✓</span>
-        <span><b>Supplier verified</b><small>Before it gets listed</small></span>
-      </div>
-      <div className="hero-float hero-float-price">
-        <span className="hero-price-icon">K</span>
-        <span><small>No surprises</small><b>Clear price, up front</b></span>
-      </div>
-      <div className="hero-art-caption"><span className="hero-caption-dot" /> Good tech. Sourced with care.</div>
-    </div>
-  );
-}
 
 export default async function Home() {
   const [list, cats] = await Promise.all([
@@ -100,7 +47,16 @@ export default async function Home() {
                 <span><i>✓</i> Order tracking</span>
               </div>
             </div>
-            <HeroArtwork />
+            <div className="hero-photo-stage">
+              <Image src="/images/team-office.jpg" alt="People comparing electronics together" fill priority sizes="(max-width: 680px) 100vw, (max-width: 1024px) 46vw, 520px" className="hero-photo" />
+              <div className="hero-photo-shade" />
+              <div className="hero-photo-copy">
+                <span>Good tech. Sourced with care.</span>
+                <strong>Find the right fit.<br />We’ll help with the rest.</strong>
+              </div>
+              <div className="hero-photo-proof"><span aria-hidden="true">✓</span><span><b>Clear prices</b><small>Before you place an order</small></span></div>
+              <div className="hero-photo-location">Lusaka <i /> Monze <i /> Choma</div>
+            </div>
           </div>
           <div className="home-benefits">
             <div className="home-benefit">
@@ -127,9 +83,10 @@ export default async function Home() {
         <div className="home-category-grid">
           {categories.slice(0, 6).map((category, index) => (
             <Link key={category.id || category.slug} href={category.id ? `/products?category_id=${category.id}` : `/products?q=${encodeURIComponent(category.name)}`} className="home-category-card">
-              <span className={`home-category-icon home-category-icon-${index % 4}`}><CategoryIcon name={category.name} /></span>
-              <span className="home-category-name">{category.name}</span>
-              <span className="home-category-arrow" aria-hidden="true">↗</span>
+              <span className="home-category-image">
+                <Image src={categoryImage(category.slug, category.name)} alt="" fill sizes="(max-width: 680px) 50vw, 25vw" className="home-category-photo" />
+              </span>
+              <span className="home-category-copy"><span className="home-category-name">{category.name}</span><span className="home-category-link">Explore category <span aria-hidden="true">→</span></span></span>
             </Link>
           ))}
         </div>
@@ -147,12 +104,27 @@ export default async function Home() {
             <div className="home-catalogue-empty">
               <span className="home-empty-sparkle" aria-hidden="true">✳</span>
               <div>
-                <h3>{list ? "We’re finding the right products for you." : "Our catalogue is taking a short break."}</h3>
-                <p>{list ? "New products are carefully checked before they go live. Browse categories or check back soon." : "We couldn’t connect to the live catalogue just now. You can still explore how KiteCommerce works."}</p>
+                <h3>{list ? "New products are being carefully checked." : "Our live catalogue is temporarily unavailable."}</h3>
+                <p>{list ? "We only publish a product once the supplier, price and availability have been reviewed. Explore a category or ask us to source a specific model." : "Our product service didn’t respond. Try again shortly, or tell us what you’re looking for and our team can help."}</p>
               </div>
-              <Link href={list ? "/products" : "/how-it-works"} className="home-empty-link">{list ? "Browse products" : "How it works"} <span aria-hidden="true">→</span></Link>
+              <Link href={list ? "/products" : "/support?subject=Catalogue%20help"} className="home-empty-link">{list ? "Browse products" : "Contact our team"} <span aria-hidden="true">→</span></Link>
             </div>
           )}
+        </div>
+      </section>
+
+      <section className="container-page home-source-banner">
+        <div className="home-source-photo">
+          <Image src="/images/team-lifestyle.jpg" alt="" fill sizes="(max-width: 680px) 100vw, 44vw" className="home-source-image" />
+          <div className="home-source-shade" />
+          <span className="home-source-photo-label">Better choices start with good advice</span>
+        </div>
+        <div className="home-source-copy">
+          <span className="home-kicker">Need something specific?</span>
+          <h2>Tell us what you’re looking for.</h2>
+          <p>Share the model, specs or budget you have in mind. We’ll help you understand the sourcing options before you decide.</p>
+          <Link href="/support?subject=Help%20me%20source%20a%20product" className="home-source-button">Ask us to source it <span aria-hidden="true">→</span></Link>
+          <span className="home-source-footnote">No pressure to order. We’ll explain the next steps first.</span>
         </div>
       </section>
 

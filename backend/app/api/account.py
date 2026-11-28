@@ -17,6 +17,7 @@ from app.models import Address, DeliveryZone, Order, Product, ProductVariant, Re
 from app.services.audit import audit
 from app.services.notifications import notify
 from app.services.pricing import ZERO, money
+from app.services.sourcing import variant_is_sourcable
 
 router = APIRouter(tags=["account"])
 
@@ -173,14 +174,21 @@ def validate_cart(body: CartIn, db: Session = Depends(get_db)):
     for it in body.items:
         v = db.get(ProductVariant, it.variant_id)
         p = db.get(Product, v.product_id) if v else None
-        live = bool(v and p and p.status == "published" and not p.deleted_at and v.is_active and v.selling_price is not None)
+        live = bool(v and p and p.status == "published" and not p.deleted_at and variant_is_sourcable(db, v))
         ok = ok and live
         if live:
             price = money(v.selling_price)
             subtotal += price * it.quantity
             lines.append({"variant_id": v.id, "slug": p.slug, "name": f"{p.brand} {p.name}", "storage_gb": v.storage_gb,
                           "ram_gb": v.ram_gb, "colour": v.colour, "condition": v.condition, "quantity": it.quantity,
-                          "unit_price": str(price), "line_total": str(price * it.quantity), "available": True})
+                          "unit_price": str(price), "line_total": str(price * it.quantity), "available": True,
+                          "category_slug": p.category.slug,
+                          "image_key": next((image.storage_key for image in p.images if image.is_main), p.images[0].storage_key if p.images else None)})
+        elif v and p:
+            lines.append({"variant_id": v.id, "slug": p.slug, "name": f"{p.brand} {p.name}", "storage_gb": v.storage_gb,
+                          "ram_gb": v.ram_gb, "colour": v.colour, "condition": v.condition, "quantity": it.quantity,
+                          "available": False, "category_slug": p.category.slug,
+                          "image_key": next((image.storage_key for image in p.images if image.is_main), p.images[0].storage_key if p.images else None)})
         else:
             lines.append({"variant_id": it.variant_id, "quantity": it.quantity, "available": False})
     zone = db.get(DeliveryZone, body.delivery_zone_id) if body.delivery_zone_id else None

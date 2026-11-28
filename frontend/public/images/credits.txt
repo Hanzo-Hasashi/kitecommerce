@@ -1,0 +1,12 @@
+Photographs sourced from Unsplash and served from this project for reliable loading.
+Unsplash License: https://unsplash.com/license
+
+team-office.jpg: photo-1522202176988-66273c2fd55f
+team-lifestyle.jpg: photo-1519389950473-47ba0277781c
+smartphone.jpg: photo-1592750475338-74b7b21085ab
+tablets.jpg: photo-1544244015-0df4b3ffc6b0
+accessories.jpg: photo-1606220945770-b5b6c2c55bf1
+laptop.jpg: photo-1496181133206-80ce9b88a853
+headphones.jpg: photo-1505740420928-5e560c06d30e
+watch.jpg: photo-1523275335684-37898b6baf30
+gaming.jpg: photo-1606144042614-b2417e99c4e3

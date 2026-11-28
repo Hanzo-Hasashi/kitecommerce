@@ -189,7 +189,7 @@ async def upload_image(product_id: int, file: UploadFile = File(...), alt: str =
         raise HTTPException(422, str(e)) from e
     pos = len(p.images)
     img = ProductImage(product_id=p.id, storage_key=key, alt=alt or p.name, position=pos, is_main=pos == 0)
-    db.add(img)
+    p.images.append(img)
     audit(db, user.id, "product.image_added", "product", p.id)
     db.commit()
     return {"id": img.id, "url": f"{get_settings().media_url_prefix}/{key}", "is_main": img.is_main}

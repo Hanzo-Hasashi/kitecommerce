@@ -39,12 +39,28 @@ export async function api<T = unknown>(path: string, opts: { method?: string; bo
   return data as T;
 }
 
-/** Server-side fetch for public catalogue pages. Never throws: returns null on any failure. */
+/** Server-side convenience fetch for public pages that can use a null fallback. */
 export async function serverGet<T>(path: string): Promise<T | null> {
+  const result = await serverGetState<T>(path);
+  return result.status === "ok" ? result.data : null;
+}
+
+export type ServerGetState<T> =
+  | { status: "ok"; data: T }
+  | { status: "not_found" }
+  | { status: "unavailable" }
+  | { status: "error"; statusCode: number };
+
+export async function serverGetState<T>(path: string): Promise<ServerGetState<T>> {
+  let res: Response;
   try {
-    const res = await fetch(BASE + path, { cache: "no-store" });
-    return res.ok ? ((await res.json()) as T) : null;
-  } catch { return null; }
+    res = await fetch(BASE + path, { cache: "no-store" });
+  } catch {
+    return { status: "unavailable" };
+  }
+  if (res.status === 404) return { status: "not_found" };
+  if (!res.ok) return { status: "error", statusCode: res.status };
+  return { status: "ok", data: await res.json() as T };
 }
 
 export function mediaUrl(key: string): string { return `${API_URL}/media/${key}`; }
@@ -58,9 +74,9 @@ export async function download(path: string, filename: string): Promise<void> {
   URL.revokeObjectURL(url);
 }
 
-export type Variant = { id: number; storage_gb: number | null; ram_gb: number | null; colour: string; condition: string; price: string; currency: string };
+export type Variant = { id: number; storage_gb: number | null; ram_gb: number | null; colour: string; condition: string; price: string | null; availability?: "available_to_source" | "reconfirmation_required"; currency: string };
 export type Product = {
-  id: number; category_id: number; slug: string; name: string; brand: string; model: string; description: string; specs: Record<string, string>;
+  id: number; category_id: number; category_name?: string; category_slug?: string; slug: string; name: string; brand: string; model: string; description: string; specs: Record<string, string>;
   price_from: string | null; currency: string; images: { key: string; alt: string; main: boolean }[]; variants: Variant[]; sourcing_note: string;
 };
 export type User = { id: number; email: string; full_name: string; phone: string | null; role: string; permissions: string[]; email_verified: boolean };

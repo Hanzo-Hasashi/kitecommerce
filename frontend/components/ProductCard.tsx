@@ -1,23 +1,48 @@
 import Link from "next/link";
 import type { Product } from "@/lib/api";
-import { money } from "@/lib/format";
+import { money, specLine } from "@/lib/format";
 import { ProductImage } from "./ProductImage";
+import { QuickAddButton } from "./QuickAddButton";
 
 export function ProductCard({ p }: { p: Product }) {
-  const v = p.variants[0];
-  const storages = Array.from(new Set(p.variants.map((x) => x.storage_gb).filter(Boolean))).sort((a, b) => (a as number) - (b as number));
+  const variant = p.variants[0];
+  const storages = Array.from(new Set(p.variants.map((x) => x.storage_gb).filter((value): value is number => value !== null))).sort((a, b) => a - b);
+  const available = !!variant && (variant.availability ? variant.availability === "available_to_source" : !!variant.price);
+  const canQuickAdd = p.variants.length === 1 && available;
+
   return (
-    <Link href={`/products/${p.slug}`} className="card group flex flex-col overflow-hidden transition hover:-translate-y-0.5 hover:shadow-pop">
-      <ProductImage images={p.images} alt={p.name} className="aspect-[4/3] w-full p-4" />
-      <div className="flex flex-1 flex-col gap-1 p-4">
-        <span className="text-xs font-semibold uppercase tracking-wide text-kite-600">{p.brand}</span>
-        <h3 className="font-semibold leading-snug">{p.name}</h3>
-        <p className="text-xs text-ink-soft">{[v?.ram_gb ? `${v.ram_gb}GB RAM` : "", storages.length ? storages.map((s) => `${s}GB`).join(" / ") : ""].filter(Boolean).join(" · ")}</p>
-        <div className="mt-auto flex items-end justify-between pt-3">
-          <div><span className="text-[11px] text-ink-faint">From</span><p className="text-lg font-bold text-navy-900">{money(p.price_from)}</p></div>
-          <span className="badge bg-kite-50 text-kite-700">Sourced to order</span>
+    <article className="card product-card group">
+      <Link href={`/products/${p.slug}`} className="product-card-image-link" aria-label={`View ${p.brand} ${p.name}`}>
+        <ProductImage images={p.images} alt={`${p.brand} ${p.name}`} categorySlug={p.category_slug} className="product-card-image" />
+        <span className="product-card-category">{p.category_name || p.brand}</span>
+      </Link>
+      <div className="product-card-content">
+        <div className="product-card-heading">
+          <span className="product-card-brand">{p.brand}</span>
+          <span className={`product-availability ${available ? "is-available" : "needs-check"}`}>
+            <i aria-hidden="true" />{available ? "Ready to source" : "Availability check"}
+          </span>
+        </div>
+        <Link href={`/products/${p.slug}`} className="product-card-title-link">
+          <h3 className="product-card-title">{p.name}</h3>
+        </Link>
+        <p className="product-card-specs">{storages.length ? storages.map((storage) => `${storage}GB`).join(" / ") : variant ? specLine(variant) : p.model}</p>
+        <div className="product-card-footer">
+          <div className="product-card-price">
+            <span>{p.price_from ? "From" : "Price"}</span>
+            <strong>{p.price_from ? money(p.price_from) : "Being re-confirmed"}</strong>
+          </div>
+          <span className="product-card-sourcing">Sourced to order</span>
+        </div>
+        <div className="product-card-actions">
+          {canQuickAdd ? <QuickAddButton variantId={variant?.id} available={available} /> : (
+            <Link href={`/products/${p.slug}`} className="product-card-details">
+              {p.variants.length > 1 ? "Choose options" : "Check availability"} <span aria-hidden="true">→</span>
+            </Link>
+          )}
+          {canQuickAdd && <Link href={`/products/${p.slug}`} className="product-card-details" aria-label={`View details for ${p.name}`}>Details</Link>}
         </div>
       </div>
-    </Link>
+    </article>
   );
 }

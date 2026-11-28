@@ -27,7 +27,7 @@ from app.services.pricing import (
     quote,
     resolve_rule,
 )
-from app.services.sourcing import assert_offer_usable, compare_offers
+from app.services.sourcing import assert_offer_usable, compare_offers, sourcable_variant_ids
 
 admin = APIRouter(prefix="/admin", tags=["admin-catalog"])
 public = APIRouter(prefix="/catalog", tags=["catalog"])
@@ -244,17 +244,21 @@ def calculator(supplier_price: Decimal, sourcing_costs: Decimal = Decimal(0), ki
         raise HTTPException(422, str(e)) from e
 
 
-def _public_product(p: Product) -> dict:
+def _public_product(p: Product, sourcable_ids: set[int]) -> dict:
     """Customer-safe serialisation: no supplier, cost or profit fields."""
     vs = [v for v in p.variants if v.is_active and v.selling_price is not None]
-    prices = [Decimal(v.selling_price) for v in vs]
+    prices = [Decimal(v.selling_price) for v in vs if v.id in sourcable_ids]
     return {
         "id": p.id, "slug": p.slug, "name": p.name, "brand": p.brand, "model": p.model,
         "description": p.description, "specs": p.specs, "category_id": p.category_id,
+        "category_name": p.category.name, "category_slug": p.category.slug,
         "price_from": str(min(prices)) if prices else None, "currency": "ZMW",
         "images": [{"key": i.storage_key, "alt": i.alt, "main": i.is_main} for i in p.images],
         "variants": [{"id": v.id, "storage_gb": v.storage_gb, "ram_gb": v.ram_gb, "colour": v.colour,
-                      "condition": v.condition, "price": str(v.selling_price), "currency": v.currency} for v in vs],
+                      "condition": v.condition,
+                      "price": str(v.selling_price) if v.id in sourcable_ids else None,
+                      "availability": "available_to_source" if v.id in sourcable_ids else "reconfirmation_required",
+                      "currency": v.currency} for v in vs],
         "sourcing_note": "Sourced to order from a vetted supplier after your payment is verified.",
     }
 
@@ -283,12 +287,14 @@ def browse(q: str | None = None, category_id: int | None = None, brand: str | No
             vq = vq.where(ProductVariant.selling_price <= max_price)
         stmt = stmt.where(Product.id.in_(vq))
     products = list(db.scalars(stmt).all())
-    items = [_public_product(p) for p in products]
-    items = [i for i in items if i["price_from"] is not None]
+    sourcable_ids = sourcable_variant_ids(db, (v for product in products for v in product.variants))
+    items = [_public_product(p, sourcable_ids) for p in products]
+    if min_price is not None or max_price is not None:
+        items = [i for i in items if i["price_from"] is not None]
     if sort == "price_asc":
-        items.sort(key=lambda i: Decimal(i["price_from"]))
+        items.sort(key=lambda i: Decimal(i["price_from"]) if i["price_from"] is not None else Decimal("Infinity"))
     elif sort == "price_desc":
-        items.sort(key=lambda i: Decimal(i["price_from"]), reverse=True)
+        items.sort(key=lambda i: Decimal(i["price_from"]) if i["price_from"] is not None else Decimal("-Infinity"), reverse=True)
     else:
         items.sort(key=lambda i: i["id"], reverse=True)
     total = len(items)
@@ -301,7 +307,7 @@ def product_detail(slug: str, db: Session = Depends(get_db)):
     p = db.scalar(select(Product).where(Product.slug == slug, Product.status == "published", Product.deleted_at.is_(None)))
     if not p:
         raise HTTPException(404, "Product not found")
-    return _public_product(p)
+    return _public_product(p, sourcable_variant_ids(db, p.variants))
 
 
 @public.get("/categories")

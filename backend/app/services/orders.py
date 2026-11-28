@@ -23,7 +23,7 @@ from app.models import (
 )
 from app.services.audit import audit
 from app.services.pricing import ZERO, money, realized_profit
-from app.services.sourcing import assert_offer_usable
+from app.services.sourcing import assert_offer_usable, variant_is_sourcable
 
 STATUSES = (
     "placed", "confirmed", "supplier_verification", "reserved", "procurement",
@@ -93,8 +93,8 @@ def create_order(
             raise OrderError(f"Quantity must be between 1 and {MAX_QTY}")
         v = db.get(ProductVariant, variant_id)
         p = db.get(Product, v.product_id) if v else None
-        if not v or not p or p.status != "published" or p.deleted_at or not v.is_active or v.selling_price is None:
-            raise OrderError("A product in your cart is no longer available")
+        if not v or not p or p.status != "published" or p.deleted_at or not variant_is_sourcable(db, v):
+            raise OrderError("A product in your cart needs supplier availability to be re-confirmed")
         price = money(v.selling_price)
         label = f"{p.brand} {p.name} {v.storage_gb or ''}GB {v.colour} ({v.condition})".replace("  ", " ")
         line = OrderItem(

@@ -3,10 +3,11 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { Alert, Empty, PageTitle, Skeleton } from "@/components/ui";
 import { api } from "@/lib/api";
+import { ProductImage } from "@/components/ProductImage";
 import { loadCart, removeFromCart, setQty } from "@/lib/cart";
 import { money, specLine } from "@/lib/format";
 
-type Line = { variant_id: number; slug?: string; name?: string; storage_gb?: number; ram_gb?: number; colour?: string; condition?: string; quantity: number; unit_price?: string; line_total?: string; available: boolean };
+type Line = { variant_id: number; slug?: string; name?: string; storage_gb?: number; ram_gb?: number; colour?: string; condition?: string; quantity: number; unit_price?: string; line_total?: string; available: boolean; image_key?: string | null; category_slug?: string };
 type Cart = { lines: Line[]; subtotal: string; all_available: boolean };
 
 export default function CartPage() {
@@ -36,12 +37,18 @@ export default function CartPage() {
               <li key={l.variant_id} className="card flex flex-wrap items-center gap-4 p-4">
                 {l.available ? (
                   <>
+                    <ProductImage images={l.image_key ? [{ key: l.image_key, alt: l.name || "Product", main: true }] : []} alt={l.name || "Product"} categorySlug={l.category_slug} className="cart-line-image" />
                     <div className="min-w-0 flex-1"><Link href={`/products/${l.slug}`} className="font-semibold hover:text-kite-600">{l.name}</Link><p className="text-xs text-ink-soft">{specLine(l)}</p><p className="mt-1 text-sm">{money(l.unit_price)} each</p></div>
                     <label className="flex items-center gap-2 text-sm"><span className="sr-only">Quantity</span>
                       <select className="input w-20" value={l.quantity} onChange={(e) => { setQty(l.variant_id, Number(e.target.value)); refresh(); }}>{Array.from({ length: 10 }, (_, i) => i + 1).map((n) => <option key={n}>{n}</option>)}</select></label>
                     <p className="w-28 text-right font-bold">{money(l.line_total)}</p>
                   </>
-                ) : <p className="flex-1 text-sm text-red-700">This item is no longer available and cannot be ordered.</p>}
+                ) : (
+                  <>
+                    <ProductImage images={l.image_key ? [{ key: l.image_key, alt: l.name || "Product", main: true }] : []} alt={l.name || "Product"} categorySlug={l.category_slug} className="cart-line-image" />
+                    <div className="min-w-0 flex-1"><Link href={l.slug ? `/products/${l.slug}` : "/products"} className="font-semibold">{l.name || "Product"}</Link><p className="text-xs text-red-700">Availability has changed. Remove this item or check with our team before continuing.</p></div>
+                  </>
+                )}
                 <button className="btn-ghost btn-sm" onClick={() => { removeFromCart(l.variant_id); refresh(); }}>Remove</button>
               </li>
             ))}

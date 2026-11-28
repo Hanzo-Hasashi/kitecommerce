@@ -1,17 +1,22 @@
+import Image from "next/image";
 import { mediaUrl } from "@/lib/api";
+import { productImage } from "@/lib/catalogVisuals";
 
-export function ProductImage({ images, alt, className = "" }: { images: { key: string; alt: string; main: boolean }[]; alt: string; className?: string }) {
+export function ProductImage({ images, alt, className = "", categorySlug = "" }: {
+  images: { key: string; alt: string; main: boolean }[];
+  alt: string;
+  className?: string;
+  categorySlug?: string;
+}) {
   const main = images.find((i) => i.main) || images[0];
   if (!main) {
     return (
-      <div className={`flex items-center justify-center bg-gradient-to-br from-kite-50 to-white ${className}`} role="img" aria-label={`${alt}: photo coming soon`}>
-        <div className="text-center text-ink-faint">
-          <svg className="mx-auto h-10 w-10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4"><rect x="7" y="2" width="10" height="20" rx="2.5" /><path d="M11 18.5h2" strokeLinecap="round" /></svg>
-          <span className="mt-1 block text-xs">Photo coming soon</span>
-        </div>
+      <div className={`product-image-fallback ${className}`} role="img" aria-label={`${alt}, representative category photograph`}>
+        <Image src={productImage(alt, categorySlug)} alt="" fill sizes="(max-width: 680px) 50vw, (max-width: 1024px) 33vw, 25vw" className="product-image-fallback-photo" />
+        <span className="product-image-label">Representative photo</span>
       </div>
     );
   }
   // eslint-disable-next-line @next/next/no-img-element
-  return <img src={mediaUrl(main.key)} alt={main.alt || alt} loading="lazy" className={`object-contain ${className}`} />;
+  return <img src={mediaUrl(main.key)} alt={main.alt || alt} loading="lazy" decoding="async" className={`object-contain ${className}`} />;
 }

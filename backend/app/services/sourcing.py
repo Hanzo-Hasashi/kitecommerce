@@ -3,6 +3,7 @@
 The engine only ever works from recorded offers. It never selects a supplier for staff;
 it flags a recommendation and staff choose manually.
 """
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
@@ -129,3 +130,32 @@ def assert_offer_usable(offer: SupplierOffer, supplier: Supplier, now: datetime 
         raise ValueError(f"Offer is {state.replace('_', ' ')}; re-verify with the supplier first")
     if offer.currency != "ZMW":
         raise ValueError("Only ZMW offers can be used for pricing at present")
+
+
+def sourcable_variant_ids(db: Session, variants: Iterable[ProductVariant]) -> set[int]:
+    candidates = [v for v in variants if v.is_active and v.selling_price is not None and v.approved_offer_id]
+    if not candidates:
+        return set()
+    offers = db.scalars(select(SupplierOffer).where(SupplierOffer.id.in_([v.approved_offer_id for v in candidates]))).all()
+    offer_by_id = {offer.id: offer for offer in offers}
+    supplier_ids = {offer.supplier_id for offer in offers}
+    suppliers = db.scalars(select(Supplier).where(Supplier.id.in_(supplier_ids))).all() if supplier_ids else []
+    supplier_by_id = {supplier.id: supplier for supplier in suppliers}
+    usable: set[int] = set()
+    for variant in candidates:
+        offer = offer_by_id.get(variant.approved_offer_id)
+        if not offer or offer.variant_id != variant.id:
+            continue
+        supplier = supplier_by_id.get(offer.supplier_id)
+        if not supplier:
+            continue
+        try:
+            assert_offer_usable(offer, supplier)
+        except ValueError:
+            continue
+        usable.add(variant.id)
+    return usable
+
+
+def variant_is_sourcable(db: Session, variant: ProductVariant) -> bool:
+    return variant.id in sourcable_variant_ids(db, [variant])

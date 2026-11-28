@@ -2,6 +2,8 @@
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
+from app.models import SupplierOffer
+
 API = "/api/v1"
 
 
@@ -150,6 +152,41 @@ def test_cannot_price_below_cost(client, staff):
     o = add_offer(client, staff, sid, vid, "3000")
     client.post(f"{API}/admin/products/{prod['id']}/submit", headers=staff["sourcing_manager"])
     assert client.post(f"{API}/admin/variants/{vid}/approve", headers=a, json={"offer_id": o, "selling_price": "100"}).status_code == 422
+
+
+def test_stale_supplier_offer_requires_reconfirmation_before_order(client, staff, db):
+    a = staff["administrator"]
+    product = setup_catalogue(client, staff)
+    variant_id = product["variant_ids"][0]
+    supplier_id = make_supplier(client, staff, "DEMO Lusaka Shop", "Lusaka", "Lusaka", "4500", "50")
+    offer_id = add_offer(client, staff, supplier_id, variant_id, "4500", "50")
+
+    client.post(f"{API}/admin/products/{product['id']}/submit", headers=staff["sourcing_manager"])
+    assert client.post(f"{API}/admin/variants/{variant_id}/approve", headers=a, json={"offer_id": offer_id}).status_code == 200
+    assert client.post(f"{API}/admin/products/{product['id']}/publish", headers=a).status_code == 200
+
+    offer = db.get(SupplierOffer, offer_id)
+    offer.verified_at = datetime.now(UTC) - timedelta(days=30)
+    db.commit()
+
+    listing = client.get(f"{API}/catalog/products").json()["items"][0]
+    assert listing["category_slug"] == "smartphones"
+    assert listing["price_from"] is None
+    assert listing["variants"][0]["price"] is None
+    assert listing["variants"][0]["availability"] == "reconfirmation_required"
+
+    cart = client.post(f"{API}/cart/validate", json={"items": [{"variant_id": variant_id, "quantity": 1}]}).json()
+    assert cart["all_available"] is False
+    assert cart["lines"][0]["available"] is False
+
+    zone = client.get(f"{API}/delivery-zones").json()[0]
+    checkout = client.post(f"{API}/checkout", json={
+        "items": [{"variant_id": variant_id, "quantity": 1}], "name": "Test Buyer", "email": "buyer@example.com",
+        "phone": "0971234567", "fulfilment_method": "delivery", "delivery_zone_id": zone["id"],
+        "address_line1": "Plot 1, Cairo Rd", "payment_method": "mobile_money", "terms_accepted": True,
+    })
+    assert checkout.status_code == 422
+    assert "re-confirmed" in checkout.json()["detail"]
 
 
 def test_offer_for_a_different_variant_is_rejected(client, staff):
