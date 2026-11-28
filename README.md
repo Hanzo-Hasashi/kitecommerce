@@ -19,3 +19,5 @@ Not done: production deployment (no accounts or credentials were available), pay
 Migrations were verified on SQLite; run them against PostgreSQL before relying on them.
 
 Frontend: `cd frontend && cp ../.env.example .env.local && npm install && npm run dev`. Full stack in Docker: `docker compose up --build`. More in `docs/`.
+
+Google sign-in is enabled when `GOOGLE_CLIENT_ID` (backend) and `NEXT_PUBLIC_GOOGLE_CLIENT_ID` (frontend) are set to the same Google OAuth web client ID. Add each frontend origin (for example `http://localhost:3000`) to that client’s authorized JavaScript origins in Google Cloud Console. If no client ID is configured, the sign-in form explains that Google login is unavailable and keeps email authentication working.

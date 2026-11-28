@@ -30,6 +30,7 @@ class User(Base, TimestampMixin, SoftDeleteMixin):
     __tablename__ = "users"
     id: Mapped[int] = mapped_column(primary_key=True)
     email: Mapped[str] = mapped_column(String(255), unique=True, index=True)
+    google_sub: Mapped[str | None] = mapped_column(String(255))
     password_hash: Mapped[str] = mapped_column(String(255))
     full_name: Mapped[str] = mapped_column(String(160))
     phone: Mapped[str | None] = mapped_column(String(32))
@@ -69,4 +70,5 @@ class Address(Base, TimestampMixin, SoftDeleteMixin):
 
 
 Index("ix_users_role", User.role_id)
+Index("uq_users_google_sub", User.google_sub, unique=True)
 __all__ = ["Address", "CustomerProfile", "Integer", "Permission", "Role", "User", "role_permissions"]

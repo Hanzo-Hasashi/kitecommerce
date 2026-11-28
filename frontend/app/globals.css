@@ -24,6 +24,21 @@ h1, h2, h3 { @apply tracking-tight; }
 .skeleton { background: linear-gradient(90deg,#eef2f9 25%,#f7f9fd 37%,#eef2f9 63%); background-size: 400% 100%; animation: sk 1.4s ease infinite; }
 @keyframes sk { 0% { background-position: 100% 50% } 100% { background-position: 0 50% } }
 @media (prefers-reduced-motion: reduce) { .skeleton { animation: none } }
+.google-sign-in-shell { position: relative; min-height: 40px; }
+.google-sign-in-shell iframe { max-width: 100%; }
+.google-sign-in-overlay {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border: 1px solid #dadce0;
+  border-radius: 4px;
+  background: rgba(255,255,255,.94);
+  color: #3c4043;
+  font-size: .875rem;
+  font-weight: 500;
+}
 
 .home-hero {
   position: relative;

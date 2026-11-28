@@ -2,7 +2,15 @@
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { api, setToken, getToken, type User } from "@/lib/api";
 
-type Ctx = { user: User | null; loading: boolean; login: (e: string, p: string) => Promise<User>; register: (b: Record<string, string>) => Promise<User>; logout: () => void; can: (perm: string) => boolean };
+type Ctx = {
+  user: User | null;
+  loading: boolean;
+  login: (e: string, p: string) => Promise<User>;
+  register: (b: Record<string, string>) => Promise<User>;
+  googleSignIn: (credential: string) => Promise<User>;
+  logout: () => void;
+  can: (perm: string) => boolean;
+};
 const AuthContext = createContext<Ctx>(null as unknown as Ctx);
 export const useAuth = () => useContext(AuthContext);
 
@@ -23,8 +31,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const r = await api<{ token: string; user: User }>("/auth/register", { body: b, auth: false });
     setToken(r.token); setUser(r.user); return r.user;
   }, []);
+  const googleSignIn = useCallback(async (credential: string) => {
+    const r = await api<{ token: string; user: User }>("/auth/google", { body: { credential }, auth: false });
+    setToken(r.token); setUser(r.user); return r.user;
+  }, []);
   const logout = useCallback(() => { setToken(null); setUser(null); }, []);
   const can = useCallback((p: string) => !!user?.permissions.includes(p), [user]);
 
-  return <AuthContext.Provider value={{ user, loading, login, register, logout, can }}>{children}</AuthContext.Provider>;
+  return <AuthContext.Provider value={{ user, loading, login, register, googleSignIn, logout, can }}>{children}</AuthContext.Provider>;
 }

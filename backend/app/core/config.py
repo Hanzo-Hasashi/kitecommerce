@@ -22,6 +22,7 @@ class Settings(BaseSettings):
     offer_due_days: int = 7
 
     frontend_url: str = "http://localhost:3000"
+    google_client_id: str | None = None
     media_dir: str = "./media"
     media_url_prefix: str = "/media"
     max_upload_bytes: int = 5 * 1024 * 1024
